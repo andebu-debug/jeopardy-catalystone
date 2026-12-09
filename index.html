@@ -89,19 +89,23 @@ body.clean header{padding-top:8px;padding-bottom:4px}
 <div class="spinbar" id="spinbar"><button class="spinbtn" id="spinBtn">SPIN THE WHEEL</button><span class="spininfo" id="spinInfo"></span></div>
 
 <style>
-.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:6px;background:var(--line);margin:8px max(3vw,12px);border-radius:12px;box-shadow:0 20px 50px #0008}
+.board{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:6px;padding:6px;background:var(--line);margin:8px max(3vw,12px);border-radius:12px;box-shadow:0 20px 50px #0008}
 .cat{background:var(--tile);display:flex;align-items:center;justify-content:center;text-align:center;padding:10px 6px;min-height:clamp(64px,10vh,96px);font:400 clamp(13px,1.7vw,22px)/1.1 Anton,sans-serif;text-transform:uppercase;letter-spacing:.03em;border-radius:6px;text-shadow:0 2px 0 #000}
 .cat.empty{color:#7a5bb8;font-size:clamp(28px,4vw,48px)}
 .tile{background:linear-gradient(var(--tile2),var(--tile));border:0;border-radius:6px;min-height:clamp(60px,11vh,110px);color:var(--gold);font:400 clamp(28px,5vw,64px)/1 Anton,sans-serif;text-shadow:0 3px 0 #000;transition:transform .12s}
 .tile:hover{transform:scale(1.04)}
 .tile.used,.tile.off{background:#22133a;color:transparent;text-shadow:none;cursor:default;transform:none}
 .tile.off{background:#2a1846;color:#4a3278}
+.board.many .cat{font-size:clamp(11px,1.3vw,18px);padding:8px 4px}
+.board.many .tile{font-size:clamp(24px,4vw,54px)}
+.board.lots .cat{font-size:clamp(10px,1.1vw,16px);padding:6px 3px}
+.board.lots{gap:4px;padding:4px}
 @media(max-width:600px){.board{gap:3px;padding:3px;margin:8px 6px}.cat{font-size:11px;padding:6px 2px}}
 </style>
 <div class="board" id="board"></div>
 
 <style>
-.lagvalg{display:flex;align-items:center;gap:10px;padding:12px max(3vw,12px) 0;font-weight:700;font-size:18px}
+.lagvalg{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px max(3vw,12px) 0;font-weight:700;font-size:18px}
 .lagvalg select{min-height:44px;font:700 17px Barlow,sans-serif;padding:6px 12px;border-radius:10px;border:2px solid var(--gold);background:var(--btn);color:#fff}
 .teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;padding:10px max(3vw,12px) 30px}
 .team{background:var(--btn);border:2px solid var(--bd);border-radius:12px;padding:10px 12px;display:grid;gap:6px}
@@ -112,9 +116,9 @@ body.clean header{padding-top:8px;padding-bottom:4px}
 .hint{color:var(--mut);font-size:14px;padding:0 max(3vw,12px) 24px}
 </style>
 <div id="spill">
-  <div class="lagvalg"><label for="antall">Number of teams:</label><select id="antall"></select></div>
+  <div class="lagvalg"><label for="antall">Number of teams:</label><select id="antall"></select><span style="width:14px"></span><label for="antCat">Categories on the board:</label><select id="antCat"></select></div>
   <div class="teams" id="teams"></div>
-  <p class="hint">Spin the wheel to draw one category at a time. Click a tile → question. Click again (or press space) → answer. Give points to the team that got it right. When the board is finished, spin 6 new categories – the scores stay.</p>
+  <p class="hint">Spin the wheel to draw one category at a time. Click a tile → question. Click again (or press space) → answer. Give points to the team that got it right. When the board is finished, spin new categories – the scores stay. You can choose 1–10 categories on the board.</p>
 </div>
 
 <style>
@@ -245,7 +249,7 @@ const MODES=['tv','vert','fasit'];
 let mode='tv',fasitAlle=false,showCtl=false;
 let st={v:0,used:{},cur:null,cols:[null,null,null,null,null,null],played:[],spin:null,
   teams:[{n:"Team 1",s:0},{n:"Team 2",s:0},{n:"Team 3",s:0},{n:"Team 4",s:0}]};
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.teams&&s.cols)st=Object.assign(st,s)}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.teams&&s.cols&&s.cols.length>=1&&s.cols.length<=10)st=Object.assign(st,s)}catch(e){}
 let lastSpin=st.spin?st.spin.id:0;
 const catOf=col=>st.cols[col]==null?null:CATS[st.cols[col]];
 
@@ -279,11 +283,12 @@ function drawBoard(){
     if(c==null)return `<button class="tile off" disabled aria-label="Not drawn yet">${p}</button>`;
     return `<button class="tile${u?' used':''}" data-k="${k}" ${u?'aria-disabled="true"':''} aria-label="${esc(CATS[c][0])} for ${p} points">${p}</button>`}).join('');
   $('board').innerHTML=h;
-  const left=st.cols.filter(c=>c==null).length,doneAll=left===0&&Object.keys(st.used).length>=30;
+  const N=st.cols.length,left=st.cols.filter(c=>c==null).length,doneAll=left===0&&Object.keys(st.used).length>=N*5;
+  $('board').style.setProperty('--n',N);$('board').classList.toggle('many',N>=7);$('board').classList.toggle('lots',N>=9);
   const b=$('spinBtn');b.hidden=!left&&!doneAll;
-  if(left){b.textContent=`SPIN THE WHEEL (${7-left}/6)`;b.dataset.act='spin';$('spinInfo').textContent=`${pool().length} categories left on the wheel`}
-  else{b.textContent='NEW ROUND – SPIN 6 NEW';b.dataset.act='new';
-    $('spinInfo').textContent=doneAll?'The board is finished! Scores stay.':'All 6 categories are drawn. Good luck!'}
+  if(left){b.textContent=`SPIN THE WHEEL (${N-left+1}/${N})`;b.dataset.act='spin';$('spinInfo').textContent=`${pool().length} categories left on the wheel`}
+  else{b.textContent=`NEW ROUND – SPIN ${N} NEW`;b.dataset.act='new';
+    $('spinInfo').textContent=doneAll?'The board is finished! Scores stay.':`All ${N} categor${N>1?'ies are':'y is'} drawn. Good luck!`}
 }
 function drawTeams(remote){
   const a=document.activeElement;
@@ -292,6 +297,7 @@ function drawTeams(remote){
   }
   $('teams').innerHTML=st.teams.map((t,i)=>`<div class="team"><input value="${esc(t.n)}" data-i="${i}" aria-label="Team name"><div class="row"><span class="score">${t.s}</span><span style="flex:1"></span><button class="sm" data-i="${i}" data-d="-1">−1</button><button class="sm" data-i="${i}" data-d="1">+1</button></div></div>`).join('');
   $('antall').value=st.teams.length;
+  $('antCat').value=st.cols.length;
 }
 function fasitHTML(list){
   return list.map(([ci,col])=>`<h2>${esc(CATS[ci][0])}</h2>`+CATS[ci][1].map((x,j)=>
@@ -352,7 +358,7 @@ function doSpin(){
   act(()=>{st.spin={id:Date.now(),pool:pl,pick,col,jit:Math.random()};st.cols[col]=pl[pick]});
 }
 function newBoard(){
-  act(()=>{st.played=[...new Set([...st.played,...st.cols.filter(c=>c!=null)])];st.cols=[null,null,null,null,null,null];st.used={};st.cur=null});
+  act(()=>{st.played=[...new Set([...st.played,...st.cols.filter(c=>c!=null)])];st.cols=st.cols.map(()=>null);st.used={};st.cur=null});
 }
 const COLS=['#5a3a8e','#ffcc2e','#2a1546','#c8102e','#1a8f5a','#b496e6','#ff8a1f','#8a5cc7'];
 function drawWheel(pl,rot){
@@ -380,7 +386,7 @@ function animateSpin(s){
   spinning=true;clearTimeout(wTimer);
   const n=s.pool.length,a=2*Math.PI/n,c=(s.pick+.5+(s.jit-.5)*.6)*a,target=6*2*Math.PI-c,D=5200,t0=performance.now();
   $('wov').classList.add('show');$('wres').textContent='';$('wres').classList.remove('pop');$('wClose').hidden=true;
-  $('wsub').textContent=`Category ${s.col+1} of 6`;
+  $('wsub').textContent=`Category ${s.col+1} of ${st.cols.length}`;
   let lastSlice=-1;
   const frame=now=>{
     const t=Math.min(1,(now-t0)/D),e=1-Math.pow(1-t,4),rot=target*e;
@@ -430,6 +436,16 @@ $('antall').addEventListener('change',e=>act(()=>{
   while(st.teams.length<n)st.teams.push({n:'Team '+(st.teams.length+1),s:0});
   st.teams.length=n;
 }));
+$('antCat').innerHTML=Array.from({length:10},(_,i)=>`<option value="${i+1}">${i+1} categor${i?'ies':'y'}</option>`).join('');
+$('antCat').addEventListener('change',e=>act(()=>{
+  const n=Math.max(1,Math.min(10,+e.target.value));
+  while(st.cols.length<n)st.cols.push(null);
+  if(st.cols.length>n){
+    st.cols.length=n;
+    Object.keys(st.used).forEach(k=>{if(+k.split('-')[0]>=n)delete st.used[k]});
+    if(st.cur&&+st.cur.k.split('-')[0]>=n)st.cur=null;
+  }
+}));
 document.addEventListener('keydown',e=>{
   if(!st.cur||mode==='fasit'||e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
   if((e.key===' '||e.key==='Enter'||e.key==='ArrowRight')&&st.cur.step===1){e.preventDefault();reveal()}
@@ -440,7 +456,7 @@ $('resetBtn').addEventListener('click',()=>{
   const b=$('resetBtn');
   if(!resetArm){resetArm=1;b.textContent='Sure? Click again';setTimeout(()=>{resetArm=0;b.textContent='New game'},3000);return}
   resetArm=0;b.textContent='New game';
-  act(()=>{st.used={};st.cur=null;st.cols=[null,null,null,null,null,null];st.played=[];st.teams.forEach(t=>t.s=0)});
+  act(()=>{st.used={};st.cur=null;st.cols=st.cols.map(()=>null);st.played=[];st.teams.forEach(t=>t.s=0)});
 });
 function setMode(m){mode=MODES.includes(m)?m:'tv';if(mode!=='tv')Music.stop();if(mode==='fasit')$('wov').classList.remove('show');render()}
 document.querySelectorAll('.modes button').forEach(b=>b.addEventListener('click',()=>{location.hash=b.dataset.m==='tv'?'':b.dataset.m;setMode(b.dataset.m)}));
