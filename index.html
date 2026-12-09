@@ -178,6 +178,10 @@ body.clean header{padding-top:8px;padding-bottom:4px}
 .award button{min-height:48px;padding:8px 16px;border-radius:10px;border:2px solid var(--gold);background:#2a1546;color:#fff;font-weight:700}
 .award button.got{background:var(--gold);color:#2a1546}
 .award .back{border-color:#fff}
+.award .tg{display:inline-flex}
+.award .tg .plus{border-radius:10px 0 0 10px}
+.award .tg .minus{border-radius:0 10px 10px 0;border-left:0;border-color:#ff6b6b;min-width:52px;color:#ffb3b3}
+.award .tg .minus.got{background:#ff6b6b;color:#2a1546;border-color:#ff6b6b}
 .award .reveal{background:var(--ok);border-color:var(--ok);color:#03261a;min-width:min(360px,100%);font-size:19px}
 </style>
 <div class="ov" id="ov">
@@ -352,7 +356,7 @@ function drawOverlay(){
   else{ans.className='ans';ans.textContent=c.step===2?svar:'';$('status').textContent=''}
   const aw=$('award');
   aw.innerHTML=(host&&c.step===1?`<button class="reveal" data-reveal="1">Show answer on the big screen</button><span style="flex-basis:100%"></span>`:'')
-    +st.teams.map((t,i)=>`<button data-i="${i}" class="${got[i]?'got':''}">${esc(t.n)} +${p}</button>`).join('')
+    +st.teams.map((t,i)=>`<span class="tg"><button data-i="${i}" data-s="1" class="plus${got[i]===1||got[i]===true?' got':''}">${esc(t.n)} +${p}</button><button data-i="${i}" data-s="-1" class="minus${got[i]===-1?' got':''}" aria-label="${esc(t.n)} minus ${p}">−${p}</button></span>`).join('')
     +`<button class="back" data-back="1">Back to the board</button>`;
   aw.classList.toggle('show',host||c.step===2);
   ov.classList.add('show');
@@ -459,7 +463,8 @@ $('ov').addEventListener('click',e=>{
     if(b.dataset.back)return close();
     if(b.dataset.reveal)return reveal();
     const i=+b.dataset.i,p=+st.cur.k.split('-')[1];
-    return act(()=>{const g=st.cur.got||{};if(g[i]){delete g[i];st.teams[i].s-=p}else{g[i]=1;st.teams[i].s+=p}st.cur.got=g});
+    const sg=+b.dataset.s||1;
+    return act(()=>{const g=st.cur.got||{},old=g[i]===true?1:(g[i]||0);st.teams[i].s-=old*p;if(old===sg)delete g[i];else{g[i]=sg;st.teams[i].s+=sg*p}st.cur.got=g});
   }
   if(e.target.closest('.award'))return;
   if(mode==='tv'&&st.cur&&st.cur.step===1)reveal();
