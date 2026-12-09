@@ -49,6 +49,8 @@ h1 .logo{width:clamp(80px,10vw,130px);height:auto;flex:none;filter:drop-shadow(0
 .modes button.on{background:var(--gold);color:#2a1546}
 .info{margin:4px max(3vw,12px) 0;padding:10px 14px;border-radius:10px;background:var(--btn);border:2px dashed var(--gold);font-size:16px}
 .info b{color:var(--gold)}
+.info{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#tvOpen{border-color:var(--lilac);background:#3a2460}
 .lyd{background:var(--gold);color:#2a1546;border:0;font-weight:700;width:calc(100% - 2*max(3vw,12px));margin:4px max(3vw,12px) 0;min-height:44px;border-radius:10px}
 .spinbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px max(3vw,12px) 0}
 .spinbtn{min-height:52px;padding:10px 22px;border-radius:12px;border:0;background:var(--gold);color:#2a1546;font:400 22px Anton,sans-serif;letter-spacing:.04em;box-shadow:0 4px 0 #b88a00}
@@ -66,7 +68,7 @@ h1 .logo{width:clamp(80px,10vw,130px);height:auto;flex:none;filter:drop-shadow(0
   </div>
 </header>
 <button class="lyd" id="lydBtn" hidden>🔊 Click here once to turn on sound on the big screen</button>
-<div class="info" id="vertInfo" hidden><b>Host view.</b> The answer is shown only here. Open the same link in another window, drag it to the TV and choose <b>Big screen</b>. Spin the wheel and click the tiles here, and the TV follows.</div>
+<div class="info" id="vertInfo" hidden><b>Host view.</b> The answer is shown only here. Open the same link in another window, drag it to the TV and choose <b>Big screen</b>. Spin the wheel and click the tiles here, and the TV follows. <button class="btn" id="tvOpen" style="margin-left:8px">Open big-screen window</button></div>
 <div class="spinbar" id="spinbar"><button class="spinbtn" id="spinBtn">SPIN THE WHEEL</button><span class="spininfo" id="spinInfo"></span></div>
 
 <style>
@@ -424,6 +426,11 @@ $('resetBtn').addEventListener('click',()=>{
 function setMode(m){mode=MODES.includes(m)?m:'tv';if(mode!=='tv')Music.stop();if(mode==='fasit')$('wov').classList.remove('show');render()}
 document.querySelectorAll('.modes button').forEach(b=>b.addEventListener('click',()=>{location.hash=b.dataset.m==='tv'?'':b.dataset.m;setMode(b.dataset.m)}));
 addEventListener('hashchange',()=>setMode(location.hash.slice(1)));
+$('tvOpen').addEventListener('click',()=>{
+  const u=location.href.split('#')[0];
+  const w=window.open(u,'jeopardy-c1-tv','popup,width=1280,height=760');
+  if(!w)alert('Your browser blocked the new window. Allow pop-ups for this page, or open the same link in a new window and choose Big screen.');
+});
 $('fasitAlle').addEventListener('click',()=>{fasitAlle=!fasitAlle;drawFasit()});
 $('copyBtn').addEventListener('click',()=>{
   const t=fasitList().map(([ci])=>CATS[ci][0].toUpperCase()+'\n'+CATS[ci][1].map((x,j)=>`${j+1} point${j?'s':''}: ${x[0]}\n   Answer: ${x[1]}`).join('\n')).join('\n\n');
