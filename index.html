@@ -425,7 +425,7 @@ function animateSpin(s){
     if(t<1)requestAnimationFrame(frame);
     else{
       spinning=false;$('wres').textContent=CATS[s.pool[s.pick]][0];
-      void $('wres').offsetWidth;$('wres').classList.add('pop');$('wClose').hidden=false;
+      void $('wres').offsetWidth;$('wres').classList.add('pop');$('wClose').hidden=mode==='tv';
       if(mode==='tv'&&musOn)Music.fanfare();
       wTimer=setTimeout(closeWheel,3500);
     }
