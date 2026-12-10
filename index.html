@@ -270,7 +270,7 @@ const $=id=>document.getElementById(id);
 const KEY='jeopardy-catalystone-xmas-v1';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MODES=['tv','vert','fasit'];
-let mode='tv',fasitAlle=false,showCtl=false;
+let mode='vert',fasitAlle=false,showCtl=false;
 let st={v:0,used:{},cur:null,cols:[null,null,null,null,null,null],played:[],spin:null,
   teams:[{n:"Team 1",s:0},{n:"Team 2",s:0},{n:"Team 3",s:0},{n:"Team 4",s:0}]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.teams&&s.cols&&s.cols.length>=1&&s.cols.length<=10)st=Object.assign(st,s)}catch(e){}
@@ -503,13 +503,13 @@ $('resetBtn').addEventListener('click',()=>{
   resetArm=0;b.textContent='New game';
   act(()=>{st.used={};st.cur=null;st.cols=st.cols.map(()=>null);st.played=[];st.teams.forEach(t=>t.s=0)});
 });
-function setMode(m){mode=MODES.includes(m)?m:'tv';if(mode!=='tv')Music.stop();if(mode==='fasit')$('wov').classList.remove('show');render()}
-document.querySelectorAll('.modes button').forEach(b=>b.addEventListener('click',()=>{location.hash=b.dataset.m==='tv'?'':b.dataset.m;setMode(b.dataset.m)}));
+function setMode(m){mode=MODES.includes(m)?m:'vert';if(mode!=='tv')Music.stop();if(mode==='fasit')$('wov').classList.remove('show');render()}
+document.querySelectorAll('.modes button').forEach(b=>b.addEventListener('click',()=>{location.hash=b.dataset.m;setMode(b.dataset.m)}));
 addEventListener('hashchange',()=>setMode(location.hash.slice(1)));
 $('ctlBtn').addEventListener('click',()=>{showCtl=!showCtl;render()});
 document.addEventListener('keydown',e=>{if(mode==='tv'&&!st.cur&&(e.key==='c'||e.key==='C')&&e.target.tagName!=='INPUT'&&e.target.tagName!=='SELECT'){showCtl=!showCtl;render()}});
 $('tvOpen').addEventListener('click',()=>{
-  const u=location.href.split('#')[0];
+  const u=location.href.split('#')[0]+'#tv';
   const w=window.open(u,'jeopardy-c1-tv','popup,width=1280,height=760');
   if(!w)alert('Your browser blocked the new window. Allow pop-ups for this page, or open the same link in a new window and choose Big screen.');
 });
