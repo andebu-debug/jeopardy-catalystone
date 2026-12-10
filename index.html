@@ -105,6 +105,9 @@ body.clean header{padding-top:8px;padding-bottom:4px}
 
 <style>
 .lagvalg{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px max(3vw,12px) 0;font-weight:700;font-size:18px}
+.lagvalg .fx{display:inline-flex;align-items:center;gap:8px;cursor:pointer;min-height:44px}
+.lagvalg .fx input{width:22px;height:22px;accent-color:var(--gold)}
+.lagvalg .fx small{color:var(--mut);font-weight:600}
 .lagvalg select{min-height:44px;font:700 17px Barlow,sans-serif;padding:6px 12px;border-radius:10px;border:2px solid var(--gold);background:var(--btn);color:#fff}
 .teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;padding:10px max(3vw,12px) 30px}
 .team{background:var(--btn);border:2px solid var(--bd);border-radius:12px;padding:10px 12px;display:grid;gap:6px}
@@ -115,7 +118,7 @@ body.clean header{padding-top:8px;padding-bottom:4px}
 .hint{color:var(--mut);font-size:14px;padding:0 max(3vw,12px) 24px}
 </style>
 <div id="spill">
-  <div class="lagvalg"><label for="antall">Number of teams:</label><select id="antall"></select><span style="width:14px"></span><label for="antCat">Categories on the board:</label><select id="antCat"></select></div>
+  <div class="lagvalg"><label for="antall">Number of teams:</label><select id="antall"></select><span style="width:14px"></span><label for="antCat">Categories on the board:</label><select id="antCat"></select><span style="width:14px"></span><label class="fx"><input type="checkbox" id="fixedChk"> Add the CatalystOne categories <small>(Only in Sandefjord + Who Said or Did That?)</small></label></div>
   <div class="teams" id="teams"></div>
   <p class="hint">Spin the wheel to draw one category at a time. Click a tile → question. Click again (or press space) → answer. Give points to the team that got it right. When the board is finished, spin new categories – the scores stay. You can choose 1–10 categories on the board.</p>
 </div>
@@ -132,7 +135,7 @@ body.clean header{padding-top:8px;padding-bottom:4px}
 </style>
 <section class="fasit" id="fasit" hidden>
   <div class="row" style="flex-wrap:wrap">
-    <button class="btn" id="fasitAlle">Show all 50 categories</button>
+    <button class="btn" id="fasitAlle">Show all categories</button>
     <button class="btn" id="copyBtn">Copy answer key</button><span id="copyMsg" style="color:var(--mut)"></span>
   </div>
   <div id="fasitList"></div>
@@ -214,7 +217,12 @@ body.clean header{padding-top:8px;padding-bottom:4px}
 <script>
 {
 /* ====== 50 CATEGORIES – 5 questions each, from 1 (easy) to 5 (hard) ====== */
-const CATS=[
+const FIXED=[
+ ["🏢 Only in Sandefjord",[["What is the name of the annual Christmas tradition where colleagues exchange surprise gifts?","Secret Santa"],["What was the planned main attraction for the Sandefjord summer party in June 2026?","A three-hour boat trip (18:00–21:00)"],["Which Sandefjord colleague mentioned having a customer support ticket that had been open for more than 800 days?","Lasse Tøftemo"],["During the planning of the 2026 summer party, which island did someone suggest visiting for a swim?","Stauper"],["What unusual gift did the Sandefjord office plan for a departing colleague in 2024?","A pillow with a collage of everyone's faces from the office 😂"]]],
+ ["😂 Who Said or Did That?",[["Who was announced as Sandefjord's new Safety Representative in November 2026?","Mariann Ambjørnsen"],["Which colleague famously replied “Weak, Eric. WEAK!” when the Christmas canteen closure was announced?","Christian Holthe 🎄"],["Who suggested that a colleague suffering from seasickness during the summer party should simply drink more wine?","[NAME MISSING – fill in] 🍷"],["Who volunteered to cover Andreas in sunscreen during the planning of the 2026 summer boat trip?","[NAME MISSING – fill in] 😂"],["What is the name of the Sandefjord office's very own Norwegian lottery syndicate?","CatalystOne Flaksfabrikk 🍀"]]]
+];
+const NF=FIXED.length;
+const CATS=[...FIXED,
  ["Christmas Traditions",[["On which date is Christmas Day?","25 December"],["On which evening do Norwegians celebrate Christmas and open their presents?","Christmas Eve (24 December)"],["In which country did the tradition of the decorated Christmas tree begin?","Germany"],["What is the name of the horned creature from Alpine folklore who punishes naughty children at Christmas?","Krampus"],["Saint Nicholas, who inspired Santa Claus, was a bishop in Myra. In which present-day country is Myra?","Turkey"]]],
  ["Christmas Movies",[["In which film is 8-year-old Kevin accidentally left behind when his family flies to Paris?","Home Alone"],["Which actor plays Buddy, the human raised by elves, in “Elf”?","Will Ferrell"],["Which 1946 classic follows George Bailey and his guardian angel Clarence?","It's a Wonderful Life"],["Which actor plays the British Prime Minister in “Love Actually”?","Hugh Grant"],["In “Die Hard”, what is the name of the skyscraper where the action takes place?","Nakatomi Plaza"]]],
  ["Christmas Songs",[["Who sings “All I Want for Christmas Is You” (1994)?","Mariah Carey"],["Which duo released “Last Christmas” in 1984?","Wham!"],["Which singer recorded “White Christmas”, often called the best-selling single of all time?","Bing Crosby"],["Which band recorded “Fairytale of New York” with Kirsty MacColl?","The Pogues"],["“Jingle Bells” was originally written for which holiday?","Thanksgiving"]]],
@@ -267,11 +275,11 @@ const CATS=[
  ["New Year's Eve",[["On which date is New Year's Eve?","31 December"],["In which New York square does a famous ball drop at midnight?","Times Square"],["What is the name of the Scottish song traditionally sung at midnight on New Year?","“Auld Lang Syne”"],["In Spain, how many grapes do people eat at midnight on New Year's Eve?","12"],["What is the Scottish word for New Year's Eve?","Hogmanay"]]]
 ];
 const $=id=>document.getElementById(id);
-const KEY='jeopardy-catalystone-xmas-v1';
+const KEY='jeopardy-catalystone-xmas-v2';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MODES=['tv','vert','fasit'];
 let mode='vert',fasitAlle=false,showCtl=false;
-let st={v:0,used:{},cur:null,cols:[null,null,null,null,null,null],played:[],spin:null,
+let st={v:0,used:{},cur:null,cols:[null,null,null,null,null,null],played:[],spin:null,fixed:false,
   teams:[{n:"Team 1",s:0},{n:"Team 2",s:0},{n:"Team 3",s:0},{n:"Team 4",s:0}]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.teams&&s.cols&&s.cols.length>=1&&s.cols.length<=10)st=Object.assign(st,s)}catch(e){}
 let lastSpin=st.spin?st.spin.id:0;
@@ -327,6 +335,7 @@ function drawTeams(remote){
   $('teams').innerHTML=st.teams.map((t,i)=>`<div class="team"><input value="${esc(t.n)}" data-i="${i}" aria-label="Team name"><div class="row"><span class="score">${t.s}</span><span style="flex:1"></span><button class="sm" data-i="${i}" data-d="-1">−1</button><button class="sm" data-i="${i}" data-d="1">+1</button></div></div>`).join('');
   $('antall').value=st.teams.length;
   $('antCat').value=st.cols.length;
+  $('fixedChk').checked=!!st.fixed;
 }
 function fasitHTML(list){
   return list.map(([ci,col])=>`<h2>${esc(CATS[ci][0])}</h2>`+CATS[ci][1].map((x,j)=>
@@ -338,7 +347,7 @@ function fasitList(){
 }
 function drawFasit(){
   const l=fasitList();
-  $('fasitAlle').textContent=fasitAlle?'Show only the categories on the board':'Show all 50 categories';
+  $('fasitAlle').textContent=fasitAlle?'Show only the categories on the board':`Show all ${CATS.length} categories`;
   $('fasitList').innerHTML=l.length?fasitHTML(l):'<p class="tom">No categories drawn yet. Spin the wheel and the answers will appear here.</p>';
 }
 function drawOverlay(){
@@ -375,13 +384,13 @@ function render(remote){
 
 /* --- prize wheel --- */
 function pool(){
-  const out=CATS.map((_,i)=>i).filter(i=>!st.cols.includes(i)&&!st.played.includes(i));
-  return out.length?out:CATS.map((_,i)=>i).filter(i=>!st.cols.includes(i));
+  const out=CATS.map((_,i)=>i).filter(i=>i>=NF&&!st.cols.includes(i)&&!st.played.includes(i));
+  return out.length?out:CATS.map((_,i)=>i).filter(i=>i>=NF&&!st.cols.includes(i));
 }
 function doSpin(){
   if(spinning)return;
   const col=st.cols.indexOf(null);if(col<0)return;
-  if(!CATS.some((_,i)=>!st.cols.includes(i)&&!st.played.includes(i)))st.played=[];
+  if(!CATS.some((_,i)=>i>=NF&&!st.cols.includes(i)&&!st.played.includes(i)))st.played=st.played.filter(i=>i<NF);
   const pl=pool();
   const pick=Math.floor(Math.random()*pl.length);
   act(()=>{st.spin={id:Date.now(),pool:pl,pick,col,jit:Math.random()};st.cols[col]=pl[pick]});
@@ -439,7 +448,7 @@ $('spinBtn').addEventListener('click',()=>{if($('spinBtn').dataset.act==='new')n
 /* --- start screen with theme tune (only before the first spin, big screen only) --- */
 const theme=$('theme');let noTheme=false,justWoke=false;
 theme.addEventListener('error',()=>{noTheme=true;updateIntro()});
-const preStart=()=>st.cols.every(c=>c==null)&&!st.played.length&&!Object.keys(st.used).length&&!st.cur;
+const preStart=()=>st.cols.every(c=>c==null||c<NF)&&!st.played.length&&!Object.keys(st.used).length&&!st.cur;
 function updateIntro(){
   const show=mode==='tv'&&preStart();
   $('intro').classList.toggle('show',show);
@@ -481,6 +490,18 @@ $('antall').addEventListener('change',e=>act(()=>{
   while(st.teams.length<n)st.teams.push({n:'Team '+(st.teams.length+1),s:0});
   st.teams.length=n;
 }));
+/* the two fixed CatalystOne categories: put on / take off the board */
+function placeFixed(){
+  const n=st.cols.length,usedBy={};
+  Object.keys(st.used).forEach(k=>{const [c,p]=k.split('-');const ci=st.cols[+c];if(ci!=null)(usedBy[ci]=usedBy[ci]||[]).push(p)});
+  const drawn=st.cols.filter(c=>c!=null&&c>=NF);
+  const want=st.fixed?FIXED.map((_,i)=>i).slice(0,n):[];
+  const cols=[...want,...drawn].slice(0,n);while(cols.length<n)cols.push(null);
+  st.cols=cols;st.used={};
+  cols.forEach((ci,c)=>{if(ci!=null&&usedBy[ci])usedBy[ci].forEach(p=>st.used[c+'-'+p]=1)});
+  st.cur=null;
+}
+$('fixedChk').addEventListener('change',e=>act(()=>{st.fixed=e.target.checked;placeFixed()}));
 $('antCat').innerHTML=Array.from({length:10},(_,i)=>`<option value="${i+1}">${i+1} categor${i?'ies':'y'}</option>`).join('');
 $('antCat').addEventListener('change',e=>act(()=>{
   const n=Math.max(1,Math.min(10,+e.target.value));
@@ -501,7 +522,7 @@ $('resetBtn').addEventListener('click',()=>{
   const b=$('resetBtn');
   if(!resetArm){resetArm=1;b.textContent='Sure? Click again';setTimeout(()=>{resetArm=0;b.textContent='New game'},3000);return}
   resetArm=0;b.textContent='New game';
-  act(()=>{st.used={};st.cur=null;st.cols=st.cols.map(()=>null);st.played=[];st.teams.forEach(t=>t.s=0)});
+  act(()=>{st.used={};st.cur=null;st.cols=st.cols.map(()=>null);st.played=[];placeFixed();st.teams.forEach(t=>t.s=0)});
 });
 function setMode(m){mode=MODES.includes(m)?m:'vert';if(mode!=='tv')Music.stop();if(mode==='fasit')$('wov').classList.remove('show');render()}
 document.querySelectorAll('.modes button').forEach(b=>b.addEventListener('click',()=>{location.hash=b.dataset.m;setMode(b.dataset.m)}));
